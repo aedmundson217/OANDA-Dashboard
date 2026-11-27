@@ -1,0 +1,324 @@
+<title>OANDA Bot Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a field manual. Narrow reading column, one comparison table up top, then bot entries grouped by strategy family. */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --ink: #17202b;
+  --ink-2: #4a5666;
+  --rule: #dde2e9;
+  --accent: #1f5fae;
+  --wta: #1f5fae;
+  --pa: #8a5a12;
+  --orb: #6b3fa0;
+  --st: #0f7a5c;
+  --off-bg: #fbeceb;
+  --off-ink: #a03128;
+  --font-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10151c; --surface: #18202a; --ink: #e6ebf1; --ink-2: #a3afbd; --rule: #2a3542;
+    --accent: #79aef0; --wta: #79aef0; --pa: #e0b061; --orb: #b99be6; --st: #5fcba7;
+    --off-bg: #3a1f1d; --off-ink: #f2a39b; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10151c; --surface: #18202a; --ink: #e6ebf1; --ink-2: #a3afbd; --rule: #2a3542;
+  --accent: #79aef0; --wta: #79aef0; --pa: #e0b061; --orb: #b99be6; --st: #5fcba7;
+  --off-bg: #3a1f1d; --off-ink: #f2a39b; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font: 15px/1.6 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+.wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: 2.25rem; font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.45rem; font-weight: 600; }
+h3 { font-size: 1.2rem; font-weight: 600; }
+p { margin: 0; }
+.mono { font-family: var(--font-mono); font-size: 0.86em; }
+.eyebrow { font: 600 0.72rem/1 var(--font-body); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); }
+header { display: flex; flex-direction: column; gap: 12px; }
+header .lede { color: var(--ink-2); max-width: 65ch; }
+.basics { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; }
+.basics ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; max-width: 70ch; }
+nav.jump { display: flex; flex-wrap: wrap; gap: 8px; }
+nav.jump a { font: 500 0.85rem/1 var(--font-body); color: var(--ink); text-decoration: none; padding: 8px 12px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); display: inline-flex; gap: 8px; align-items: center; }
+nav.jump a:hover, nav.jump a:focus-visible { border-color: var(--accent); outline: none; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font: 600 0.72rem/1.3 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+tr:last-child td { border-bottom: 0; }
+td.name { font-weight: 600; white-space: nowrap; }
+td .mono { white-space: nowrap; }
+.family { display: flex; flex-direction: column; gap: 18px; scroll-margin-top: 16px; }
+.family-head { display: flex; flex-direction: column; gap: 6px; padding-left: 14px; border-left: 4px solid var(--fam); }
+.family-head p { color: var(--ink-2); max-width: 70ch; }
+.bot { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.bot-head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: baseline; }
+.bot-head .tag { color: var(--ink-2); font-size: 0.9rem; }
+.bot ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; }
+.settings { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; padding-top: 12px; border-top: 1px solid var(--rule); font-size: 0.92rem; }
+.settings dt { font: 600 0.72rem/1.9 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.settings dd { margin: 0; min-width: 0; }
+.pill { display: inline-block; font: 600 0.72rem/1 var(--font-body); letter-spacing: 0.04em; padding: 4px 8px; border-radius: 4px; background: var(--off-bg); color: var(--off-ink); white-space: nowrap; }
+.note { color: var(--ink-2); font-size: 0.85rem; }
+@media (max-width: 520px) {
+  h1 { font-size: 1.8rem; }
+  .settings { grid-template-columns: 1fr; gap: 2px; }
+  .settings dd { margin-bottom: 8px; }
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">OANDA practice accounts · 12 bots · as of Nov 17, 2026</span>
+    <h1>OANDA Bot Guide</h1>
+    <p class="lede">What each bot on the OANDA Bot Performance Dashboard trades, how it decides, and the settings it runs with right now. Every bot trades its own OANDA practice account. Settings come from each bot's config file and launch options. Times are New York (ET).</p>
+  </header>
+
+  <section class="basics" aria-labelledby="basics-h">
+    <h2 id="basics-h">How to read this</h2>
+    <ul>
+      <li>Every bot is built on <b>WTA-Bot-OANDA (v1)</b> and changes only what is listed under it, so it shares v1's order handling, logging and gates unless they're switched off.</li>
+      <li><b>R</b> is the distance from entry to the initial stop. "Trail +0.25R / 0.5R" means the trailing stop turns on once the trade is 0.25R in profit, then follows 0.5R behind the best price.</li>
+      <li><b>Any time</b> means session hours are off. The bot enters whenever OANDA reports the market open and never force-closes at the end of the day. Open trades keep their stop, take profit and trail overnight and over weekends.</li>
+      <li><b>Flip-to-flip</b> bots hold one position per pair. Each new signal closes the current trade and opens the opposite one. They place no stop loss or take profit.</li>
+    </ul>
+  </section>
+
+  <nav class="jump" aria-label="Bot families">
+    <a href="#wta"><span class="dot" style="background:var(--wta)"></span>WTA engine (4)</a>
+    <a href="#pa"><span class="dot" style="background:var(--pa)"></span>EMA pullback (3)</a>
+    <a href="#orb"><span class="dot" style="background:var(--orb)"></span>Opening range (2)</a>
+    <a href="#st"><span class="dot" style="background:var(--st)"></span>Supertrend (3)</a>
+  </nav>
+
+  <section aria-labelledby="glance-h" style="display:flex;flex-direction:column;gap:12px">
+    <h2 id="glance-h">At a glance</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Bot</th><th>Chart</th><th>Pairs</th><th>Exit</th><th>Hours</th></tr></thead>
+        <tbody>
+          <tr><td class="name">WTA-Bot-OANDA</td><td class="mono">5min</td><td>14</td><td>TP2 · trail +0.25R / 0.5R</td><td>Any time</td></tr>
+          <tr><td class="name">WTA-Bot-OANDAv2</td><td class="mono">4h</td><td>14</td><td>TP3 · trail +1R / 1R</td><td>Any time</td></tr>
+          <tr><td class="name">WTA-Bot-OANDAv3</td><td class="mono">1h</td><td>14</td><td>TP3 · trail +1R / 1R</td><td>Any time</td></tr>
+          <tr><td class="name">WTA-Bot-OANDAv4</td><td class="mono">1h</td><td>14</td><td>Flip-to-flip, no SL/TP</td><td>Any time</td></tr>
+          <tr><td class="name">PATrendTracer</td><td class="mono">5min</td><td>4</td><td>TP2 · trail +0.25R / 0.5R</td><td>Any time</td></tr>
+          <tr><td class="name">PATrendTracerv2</td><td class="mono">1h</td><td>4</td><td>TP2 · trail +0.25R / 0.5R</td><td>Any time</td></tr>
+          <tr><td class="name">PATrendTracerv3</td><td class="mono">1h</td><td>4</td><td>Flip-to-flip, no SL/TP</td><td>Any time</td></tr>
+          <tr><td class="name">ORB_Bot</td><td class="mono">5min</td><td>5</td><td>No TP · breakeven +0.5R, trail 0.5R</td><td>London + NY windows</td></tr>
+          <tr><td class="name">ORB_Botv2</td><td class="mono">5min</td><td>forex</td><td>TP2 · range stop · trail +0.5R / 0.5R</td><td>03:00–08:00, flat 16:00</td></tr>
+          <tr><td class="name">Supertrend</td><td class="mono">1h</td><td>13</td><td>Flip-to-flip, no SL/TP</td><td>Any time</td></tr>
+          <tr><td class="name">MDS-Supertrend</td><td class="mono">1h</td><td>10</td><td>Flip-to-flip, no SL/TP</td><td>Any time</td></tr>
+          <tr><td class="name">SuperTrendv2</td><td class="mono">1h</td><td>13</td><td>Flip-to-flip, no SL/TP</td><td>Any time</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- WTA -->
+  <section class="family" id="wta" style="--fam:var(--wta)">
+    <div class="family-head">
+      <span class="eyebrow">Family 1</span>
+      <h2>WTA signal-engine bots</h2>
+      <p>The WTA Signal Engine is a Python port of the WTA SuperTrend indicator. Each new signal box comes with Stop, Entry and TP1–TP3 levels, and Claude's WTA rules (the R-xx gates) decide whether to take it.</p>
+    </div>
+
+    <article class="bot">
+      <div class="bot-head"><h3>WTA-Bot-OANDA</h3><span class="tag">v1, the base every other bot builds on</span></div>
+      <ul>
+        <li>Enters at market on a new box only if every gate passes, including:
+          <ul>
+            <li>R/R at least 1.8 to TP2</li>
+            <li>minimum stop size and room, and minimum volume</li>
+            <li>ADX at least 19 (adaptive, 19–35)</li>
+            <li>a 30-minute wait after a stop-out before taking a new flip</li>
+            <li>at most 2 open trades per currency and 3 forex trades at once</li>
+          </ul>
+        </li>
+        <li>One re-entry per box is allowed after a trailing-stop exit.</li>
+      </ul>
+      <dl class="settings">
+        <dt>Signals</dt><dd><span class="mono">5min</span>, 14 symbols: NAS100 (for MNQ), SPX500 (for MES), gold (XAUUSD) and 11 forex pairs</dd>
+        <dt>Exits</dt><dd>Hard take profit at TP2. Trail turns on at +0.25R and follows 0.5R behind, replacing the hard stop.</dd>
+        <dt>Hours</dt><dd>Any time. The config says 09:30–15:45 entries with a 16:15 close-out, but the bot is launched with <span class="mono">--anytime</span>, which turns both off.</dd>
+      </dl>
+    </article>
+
+    <article class="bot">
+      <div class="bot-head"><h3>WTA-Bot-OANDAv2</h3><span class="tag">v1 with the Oct 28 backtest-review changes</span></div>
+      <ul>
+        <li>Waits for confirmation: a completed bar must close beyond the signal bar's high (long) or low (short).</li>
+        <li>Skips a trade when the spread is more than 5% of the stop distance.</li>
+        <li>Lets winners run, with a wider trail and a farther target.</li>
+      </ul>
+      <dl class="settings">
+        <dt>Signals</dt><dd><span class="mono">4h</span>, same 14 symbols</dd>
+        <dt>Exits</dt><dd>Hard take profit at TP3. Trail turns on at +1R and follows 1R behind. 4 hours after a stop-out before taking a new flip.</dd>
+        <dt>Hours</dt><dd>Any time, holds overnight</dd>
+      </dl>
+    </article>
+
+    <article class="bot">
+      <div class="bot-head"><h3>WTA-Bot-OANDAv3</h3><span class="tag">v2 on a faster chart</span></div>
+      <dl class="settings">
+        <dt>Signals</dt><dd><span class="mono">1h</span>, same 14 symbols</dd>
+        <dt>Exits</dt><dd>Hard take profit at TP3. Trail turns on at +1R and follows 1R behind. 1 hour after a stop-out before taking a new flip.</dd>
+        <dt>Hours</dt><dd>Any time, holds overnight</dd>
+      </dl>
+    </article>
+
+    <article class="bot">
+      <div class="bot-head"><h3>WTA-Bot-OANDAv4</h3><span class="tag">v3's signals, traded flip-to-flip</span></div>
+      <ul>
+        <li>A Buy signal opens a long that stays open until a Sell signal closes it and opens a short, and the reverse.</li>
+        <li>A signal is acted on only within 1 bar of firing.</li>
+      </ul>
+      <dl class="settings">
+        <dt>Signals</dt><dd><span class="mono">1h</span>, same 14 symbols</dd>
+        <dt>Exits</dt><dd><span class="pill">No SL · No TP · No trail</span> The opposite signal is the exit.</dd>
+        <dt>Hours</dt><dd>Any time, holds overnight</dd>
+      </dl>
+    </article>
+  </section>
+
+  <!-- PA -->
+  <section class="family" id="pa" style="--fam:var(--pa)">
+    <div class="family-head">
+      <span class="eyebrow">Family 2</span>
+      <h2>EMA-pullback bots</h2>
+      <p>Price-action logic written by ChatGPT. It replaces the WTA engine with a trend-pullback setup on four major pairs: EURUSD, GBPUSD, USDJPY and USDCAD.</p>
+    </div>
+
+    <article class="bot">
+      <div class="bot-head"><h3>PATrendTracer</h3><span class="tag">The original setup</span></div>
+      <ul>
+        <li>The 1h 200 EMA and its slope set the trend.</li>
+        <li>Price pulls back into the 20 EMA and prints a rejection candle. The bot enters when price breaks that candle's high (long) or low (short).</li>
+        <li>The setup is cancelled if a bar closes back through the 50 EMA, hits the stop, or 3 bars pass with no break.</li>
+        <li>An opposite setup never closes an open trade.</li>
+        <li>Stops trading a pair for the day after 2 losses on it.</li>
+      </ul>
+      <dl class="settings">
+        <dt>Signals</dt><dd><span class="mono">5min</span>, 4 pairs, R/R at least 1.5 at entry</dd>
+        <dt>Exits</dt><dd>Hard take profit at TP2 (2R), with v1's trail (+0.25R / 0.5R)</dd>
+        <dt>Hours</dt><dd>Any time. The config's 03:00–11:00 entries and 16:15 close-out are turned off by <span class="mono">--anytime</span>.</dd>
+      </dl>
+    </article>
+
+    <article class="bot">
+      <div class="bot-head"><h3>PATrendTracerv2</h3><span class="tag">Same setup on the 1-hour chart</span></div>
+      <dl class="settings">
+        <dt>Signals</dt><dd><span class="mono">1h</span>, same 4 pairs</dd>
+        <dt>Exits</dt><dd>TP2 plus trail, as above</dd>
+        <dt>Hours</dt><dd>Any time (<span class="mono">--anytime</span>)</dd>
+      </dl>
+    </article>
+
+    <article class="bot">
+      <div class="bot-head"><h3>PATrendTracerv3</h3><span class="tag">v2's signals, traded flip-to-flip</span></div>
+      <ul><li>Each new signal closes the open trade and reverses it, like WTA-Bot-OANDAv4.</li></ul>
+      <dl class="settings">
+        <dt>Signals</dt><dd><span class="mono">1h</span>, same 4 pairs</dd>
+        <dt>Exits</dt><dd><span class="pill">No SL · No TP · No trail</span></dd>
+        <dt>Hours</dt><dd>Any time, holds overnight</dd>
+      </dl>
+    </article>
+  </section>
+
+  <!-- ORB -->
+  <section class="family" id="orb" style="--fam:var(--orb)">
+    <div class="family-head">
+      <span class="eyebrow">Family 3</span>
+      <h2>Opening-range breakout bots</h2>
+      <p>They trade the break of a session's opening range on the 5-minute chart.</p>
+    </div>
+
+    <article class="bot">
+      <div class="bot-head"><h3>ORB_Bot</h3><span class="tag">NY Open ORB, a port of the Pine strategy "MNQ ORB Momentum v2"</span></div>
+      <ul>
+        <li>The first 15 minutes of each session (London and New York) set the range.</li>
+        <li>A bar that closes beyond the range on volume above 1.2× its 20-bar average is the entry. The stop is 1× ATR(14) from entry.</li>
+        <li>Up to 2 entries per pair per session. An opposite break never closes an open trade.</li>
+      </ul>
+      <dl class="settings">
+        <dt>Signals</dt><dd><span class="mono">5min</span>: EURUSD, GBPUSD, USDJPY, EURJPY, GBPJPY</dd>
+        <dt>Windows</dt><dd>London: range from 03:00, entries until 07:30. New York: range from 09:30, entries until 14:00.</dd>
+        <dt>Exits</dt><dd><span class="pill">No TP</span> Stop moves to breakeven at +0.5R, then trails 0.5R behind.</dd>
+        <dt>Hours</dt><dd>Launched with <span class="mono">--anytime</span>, so the config's 16:00 close-out is off. Entries still happen only inside the two windows.</dd>
+      </dl>
+    </article>
+
+    <article class="bot">
+      <div class="bot-head"><h3>ORB_Botv2</h3><span class="tag">Asian Session ORB starting @ London Open, picked from Claude's backtest on OANDA forex data</span></div>
+      <ul>
+        <li>The Asian session, 19:00–03:00 ET, sets the range. The bot trades the first break of it once London opens.</li>
+        <li>Takes the break only in the trend's direction: the 288-bar EMA on the 5-minute chart, about one day.</li>
+        <li>Skips the session if more than 20% of the range's bars are missing.</li>
+      </ul>
+      <dl class="settings">
+        <dt>Signals</dt><dd><span class="mono">5min</span>, 1 entry per session, entries 03:00–08:00</dd>
+        <dt>Exits</dt><dd>Stop at the opposite edge of the range. Hard take profit at TP2 (2R). Stop moves to breakeven at +0.5R, then trails 0.5R behind.</dd>
+        <dt>Hours</dt><dd>Session hours on. Closes everything at 16:00. The only OANDA bot that closes out every day.</dd>
+      </dl>
+    </article>
+  </section>
+
+  <!-- Supertrend -->
+  <section class="family" id="st" style="--fam:var(--st)">
+    <div class="family-head">
+      <span class="eyebrow">Family 4</span>
+      <h2>Supertrend bots</h2>
+      <p>All three trade the Supertrend indicator (ATR 10, multiplier 3) on the 1-hour chart, flip-to-flip. A flip opens a trade, and the next flip closes it and opens the opposite one. They place no stop loss, take profit or trail themselves, and run any time, holding overnight. They differ in where the flips come from and which pairs they trade.</p>
+    </div>
+
+    <article class="bot">
+      <div class="bot-head"><h3>Supertrend</h3><span class="tag">Trades TradingView alerts by webhook</span></div>
+      <ul>
+        <li>Acts on 22 Buy/Sell Supertrend alerts sent from TradingView by webhook. It ignores any alert more than 5 minutes old.</li>
+        <li>It trades only when alerts arrive, so if the webhook link is down it sits idle.</li>
+      </ul>
+      <dl class="settings">
+        <dt>Pairs</dt><dd>13: EURUSD, GBPUSD, USDJPY, USDCHF, USDCAD, AUDUSD, EURJPY, AUDJPY, GBPAUD, EURAUD, GBPJPY, CADCHF, AUDCHF</dd>
+        <dt>Exits</dt><dd><span class="pill">No SL · No TP · No trail</span></dd>
+      </dl>
+    </article>
+
+    <article class="bot">
+      <div class="bot-head"><h3>MDS-Supertrend</h3><span class="tag">Reads OANDA's candles, no TradingView</span></div>
+      <ul><li>Scans OANDA's own 1-hour candles for flips, using a port of the MDS-Supertrend Pine script.</li></ul>
+      <dl class="settings">
+        <dt>Pairs</dt><dd>10: AUDNZD, GBPAUD, GBPJPY, CADJPY, USDJPY, CADCHF, AUDCHF, EURUSD, GBPUSD, AUDUSD</dd>
+        <dt>Exits</dt><dd><span class="pill">No SL · No TP · No trail</span></dd>
+      </dl>
+    </article>
+
+    <article class="bot">
+      <div class="bot-head"><h3>SuperTrendv2</h3><span class="tag">A port of the Pine Supertrend source code</span></div>
+      <ul>
+        <li>Scans OANDA's 1-hour candles using a direct port of the open-source Pine Supertrend code (hl2 source, ATR change on).</li>
+        <li>On the pairs it shares with Supertrend it takes the same flips, but it doesn't depend on TradingView.</li>
+      </ul>
+      <dl class="settings">
+        <dt>Pairs</dt><dd>The same 13 as Supertrend</dd>
+        <dt>Exits</dt><dd><span class="pill">No SL · No TP · No trail</span></dd>
+      </dl>
+    </article>
+  </section>
+
+  <p class="note">Practice accounts only. Settings reflect each bot's config on Nov 17, 2026, and can change.</p>
+</div>

@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OANDA Bot Performance Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('wta-dash-theme') || 'terminal'; } catch (e) { document.documentElement.dataset.theme = 'terminal'; }</script>
+<style>
+/* =====================================================================
+   Themes — every theme sets the same token contract, so the layout below
+   never branches on which one is active. Dark Trader, Modern Tech,
+   Professional and Slate are PMD's (C:\Projects\AI-Trading\PMD\templates\base.html).
+   The choice is kept in this browser's localStorage; nothing is sent anywhere.
+   ===================================================================== */
+html {
+  --font: "JetBrains Mono", "Cascadia Mono", "Source Code Pro", Consolas, monospace;
+  --font-num: var(--font);
+  --radius: 2px; --case: uppercase; --track: .5px; --size: 12px;
+  --glow-pos: none; --glow-neg: none; --page-img: none; --tile-bar: none;
+}
+html[data-theme="terminal"] {             /* Dark Trader (PMD) */
+  color-scheme: dark;
+  --page: #080b10; --surface: #0d1219; --raised: #121a24; --hover: #16202c; --row-alt: #0f151d;
+  --ink: #c8d6e5; --ink2: #8a9bad; --muted: #5d7183; --grid: #1a2432; --axis: #1e2a38; --border: #1e2a38;
+  --th-bg: #101822; --th-color: #00bcd4; --head: #00bcd4; --accent: #00bcd4; --on-accent: #041014;
+  --pos: #00e676; --neg: #ff5252; --warning: #ffb300; --critical: #ff1744; --good: #00e676;
+  --glow-pos: 0 0 8px #00e67655; --glow-neg: 0 0 8px #ff525255; --tile-bar: 2px solid #00bcd4;
+  --shadow: 0 0 0 1px rgba(0,188,212,.08); --area: rgba(0,188,212,.08);
+}
+html[data-theme="amber"] {                /* Amber Terminal — black + amber market-terminal look */
+  color-scheme: dark;
+  --page: #000000; --surface: #0a0a0a; --raised: #141414; --hover: #1a1408; --row-alt: #070707;
+  --ink: #f2e6cc; --ink2: #c9a66b; --muted: #8a7550; --grid: #1c1a14; --axis: #2a2518; --border: #2a2518;
+  --th-bg: #ff9800; --th-color: #000000; --head: #ffa726; --accent: #ffa726; --on-accent: #000000;
+  --pos: #00ff7f; --neg: #ff3b3b; --warning: #ffd54f; --critical: #ff3b3b; --good: #00ff7f;
+  --glow-pos: 0 0 6px #00ff7f44; --glow-neg: 0 0 6px #ff3b3b44; --tile-bar: 2px solid #ffa726;
+  --font: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace; --font-num: var(--font); --radius: 0px;
+  --shadow: none; --area: rgba(255,167,38,.10);
+}
+html[data-theme="exchange"] {             /* Exchange Dark — crypto-exchange black + gold */
+  color-scheme: dark;
+  --page: #0b0e11; --surface: #181a20; --raised: #1e2329; --hover: #2b3139; --row-alt: #161a1e;
+  --ink: #eaecef; --ink2: #b7bdc6; --muted: #848e9c; --grid: #2b3139; --axis: #363c45; --border: #2b3139;
+  --th-bg: #181a20; --th-color: #848e9c; --head: #eaecef; --accent: #f0b90b; --on-accent: #0b0e11;
+  --pos: #0ecb81; --neg: #f6465d; --warning: #f0b90b; --critical: #f6465d; --good: #0ecb81;
+  --font: "IBM Plex Sans", "Inter", "Segoe UI", Arial, sans-serif;
+  --font-num: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
+  --radius: 4px; --case: none; --track: 0; --size: 13px; --tile-bar: 2px solid #f0b90b;
+  --shadow: none; --area: rgba(240,185,11,.10);
+}
+html[data-theme="charting"] {             /* Chart Navy — charting-platform navy, teal/red candles */
+  color-scheme: dark;
+  --page: #131722; --surface: #1e222d; --raised: #2a2e39; --hover: #2a2e39; --row-alt: #1b1f2a;
+  --ink: #d1d4dc; --ink2: #b2b5be; --muted: #787b86; --grid: #2a2e39; --axis: #363a45; --border: #2a2e39;
+  --th-bg: #1e222d; --th-color: #787b86; --head: #d1d4dc; --accent: #2962ff; --on-accent: #ffffff;
+  --pos: #26a69a; --neg: #ef5350; --warning: #ff9800; --critical: #f23645; --good: #26a69a;
+  --font: -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif;
+  --font-num: "Cascadia Mono", Consolas, monospace;
+  --radius: 6px; --case: none; --track: 0; --size: 13px;
+  --shadow: none; --area: rgba(41,98,255,.12);
+}
+html[data-theme="modern"] {               /* Modern Tech (PMD) */
+  color-scheme: dark;
+  --page: #0e1620; --surface: #16242f; --raised: #1b2b38; --hover: #1c2f3d; --row-alt: #16232f;
+  --ink: #dcecf2; --ink2: #9fb4c3; --muted: #7b93a6; --grid: #223644; --axis: #2a4152; --border: #223644;
+  --th-bg: #16242f; --th-color: #7b93a6; --head: #22d3ee; --accent: #22d3ee; --on-accent: #062a31;
+  --pos: #2dd4a7; --neg: #fb7185; --warning: #fbbf24; --critical: #e11d48; --good: #2dd4a7;
+  --page-img: radial-gradient(900px 420px at 80% -10%, #0e749033, transparent 65%);
+  --font: "Poppins", "SF Pro Display", "Segoe UI Variable", "Segoe UI", sans-serif;
+  --font-num: "SF Mono", "Cascadia Mono", Consolas, monospace;
+  --radius: 10px; --case: none; --track: 0; --size: 13px;
+  --shadow: 0 2px 8px rgba(0,0,0,.35); --area: rgba(34,211,238,.10);
+}
+html[data-theme="midnight"] {             /* Midnight Pro — near-black, blue accent, clean sans */
+  color-scheme: dark;
+  --page: #07080a; --surface: #111317; --raised: #171a1f; --hover: #1c2026; --row-alt: #111317;
+  --ink: #f3f4f6; --ink2: #a3a9b4; --muted: #6b7280; --grid: #1f232a; --axis: #2d323b; --border: rgba(255,255,255,.08);
+  --th-bg: #111317; --th-color: #6b7280; --head: #f3f4f6; --accent: #60a5fa; --on-accent: #07080a;
+  --pos: #22c55e; --neg: #f05252; --warning: #fbbf24; --critical: #f05252; --good: #22c55e;
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; --font-num: var(--font);
+  --radius: 12px; --case: none; --track: 0; --size: 14px;
+  --shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px rgba(0,0,0,.35); --area: rgba(96,165,250,.10);
+}
+html[data-theme="professional"] {         /* Professional (PMD) — light */
+  color-scheme: light;
+  --page: #eef1f5; --surface: #ffffff; --raised: #e6eaf0; --hover: #eef3fa; --row-alt: #f7f9fb;
+  --ink: #16202e; --ink2: #4a5a70; --muted: #6b7c93; --grid: #e3e8ee; --axis: #d8dee7; --border: #d8dee7;
+  --th-bg: #f4f6f9; --th-color: #6b7c93; --head: #1b3a63; --accent: #1b3a63; --on-accent: #ffffff;
+  --pos: #1a8a4a; --neg: #d43d2f; --warning: #d1900f; --critical: #a52318; --good: #1a8a4a;
+  --font: "Inter", "IBM Plex Sans", "Segoe UI", Roboto, Arial, sans-serif;
+  --font-num: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
+  --radius: 6px; --case: none; --track: 0; --size: 13px; --tile-bar: 3px solid #c9a227;
+  --shadow: 0 1px 2px rgba(18,33,58,.07), 0 6px 18px rgba(18,33,58,.06); --area: rgba(27,58,99,.08);
+}
+html[data-theme="slate"] {                /* Slate (PMD) — light */
+  color-scheme: light;
+  --page: #f1f5f9; --surface: #ffffff; --raised: #e2e8f0; --hover: #eff6ff; --row-alt: #f8fafc;
+  --ink: #0f172a; --ink2: #475569; --muted: #64748b; --grid: #e2e8f0; --axis: #cbd5e1; --border: #dbe3ec;
+  --th-bg: #f8fafc; --th-color: #64748b; --head: #0f172a; --accent: #2563eb; --on-accent: #ffffff;
+  --pos: #16a34a; --neg: #ef4444; --warning: #ea8c00; --critical: #b91c1c; --good: #16a34a;
+  --font: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  --font-num: "SF Mono", "Cascadia Mono", Consolas, monospace;
+  --radius: 10px; --case: none; --track: 0; --size: 13px;
+  --shadow: 0 1px 2px rgba(15,23,42,.06), 0 8px 24px rgba(15,23,42,.06); --area: rgba(37,99,235,.08);
+}
+
+/* ================= shell ================= */
+* { box-sizing: border-box; }
+html { background: var(--page); }
+body { margin: 0; background-color: var(--page); background-image: var(--page-img); background-attachment: fixed;
+  color: var(--ink); font: var(--size)/1.5 var(--font); }
+header { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+  justify-content: space-between; padding: 10px 24px; border-bottom: 1px solid var(--border); background: var(--surface); }
+header h1 { font-size: 14px; margin: 0; color: var(--head); letter-spacing: 1px; text-transform: var(--case); }
+.hdr-right { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.ro { font-size: 11px; color: var(--warning); border: 1px solid var(--warning); border-radius: var(--radius);
+  padding: 1px 8px; text-transform: uppercase; letter-spacing: .5px; }
+.meta { color: var(--muted); font-size: 11px; }
+main { max-width: 1320px; margin: 0 auto; padding: 4px 24px 56px; }
+h2 { font-size: 12px; margin: 26px 0 10px; color: var(--head); font-weight: 600; text-transform: uppercase;
+  letter-spacing: 1px; border-left: 2px solid var(--accent); padding-left: 8px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px;
+  box-shadow: var(--shadow); }
+.grid { display: grid; gap: 10px; }
+.g2 { grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); }
+.tiles { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.tile { border-left: var(--tile-bar); }
+.tile .k { color: var(--muted); font-size: 11px; text-transform: var(--case); letter-spacing: var(--track); }
+.tile .v { font: 700 20px/1.3 var(--font-num); margin-top: 4px; color: var(--ink); }
+.tile .s { color: var(--muted); font-size: 11px; margin-top: 2px; }
+.card h3 { font-size: 12px; margin: 0 0 8px; color: var(--head); font-weight: 600; text-transform: var(--case); letter-spacing: var(--track); }
+.chart { position: relative; height: 240px; }
+.empty { display: flex; align-items: center; justify-content: center; min-height: 80px; color: var(--muted);
+  font-size: 12px; text-align: center; border: 1px dashed var(--border); border-radius: var(--radius); padding: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th { background: var(--th-bg); color: var(--th-color); font-weight: 600; font-size: 11px; text-transform: uppercase;
+  letter-spacing: .5px; border-bottom: 1px solid var(--border); }
+tr:nth-child(odd) > td { background: var(--row-alt); }
+tr:hover > td { background: var(--hover); }
+td.n, th.n { text-align: right; font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; }
+.scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.scroll::-webkit-scrollbar-thumb { background: var(--axis); border-radius: 4px; }
+.status { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; text-transform: var(--case); letter-spacing: var(--track); }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px currentColor; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 5px 16px; font-size: 12px; }
+.kv dt { color: var(--muted); text-transform: var(--case); font-size: 11px; letter-spacing: var(--track); }
+.kv dd { margin: 0; overflow-wrap: anywhere; }
+.warn { color: var(--warning); font-size: 11px; margin: 4px 0 0; padding-left: 18px; }
+.pos { color: var(--pos); text-shadow: var(--glow-pos); } .neg { color: var(--neg); text-shadow: var(--glow-neg); }
+/* one tab per bot, plus Overview — a strip along the bottom of the header */
+.tabs { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 2px; margin: 0 -24px -10px; padding: 0 24px;
+  border-top: 1px solid var(--border); scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+/* descriptions: white on the dark themes; the two light themes keep their dark ink */
+html { --desc: #fff; }
+html[data-theme="professional"], html[data-theme="slate"] { --desc: var(--ink); }
+td.desc { color: var(--desc); font-weight: 700; white-space: normal; min-width: 200px; max-width: 300px; font-size: 11px; line-height: 1.4; }
+/* Overview: use the whole window, and wrap long headers, so every column fits without scrolling */
+main:has(#overview:not([hidden])) { max-width: none; }
+#cmp th { white-space: normal; vertical-align: bottom; line-height: 1.25; }
+#cmp th, #cmp td { padding-left: 6px; padding-right: 6px; }
+.bot-desc { margin: 20px 0 0; color: var(--desc); font-weight: 700; font-size: 12px; }
+.tabs button { font: inherit; font-size: 11px; font-weight: 600; padding: 9px 14px 8px; border: none; border-bottom: 2px solid transparent;
+  background: none; color: var(--muted); cursor: pointer; text-transform: uppercase; letter-spacing: .5px; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 7px; }
+.tabs button:hover { color: var(--ink); }
+.tabs button.on { color: var(--head); border-bottom-color: var(--accent); }
+.tabs .dot { width: 7px; height: 7px; box-shadow: none; }
+tr.link { cursor: pointer; } tr.link td:first-child { color: var(--accent); }
+.err { color: var(--neg); white-space: pre-wrap; }
+.tcbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; font-size: 12px; color: var(--ink2); }
+.tcbar b { color: var(--ink); } .tcbar b.pos { color: var(--pos); } .tcbar b.neg { color: var(--neg); }
+.tcbox { height: 380px; position: relative; } .tcbox .empty { padding-top: 160px; }
+
+/* theme picker (after PMD's) */
+.picker { position: relative; }
+.picker > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
+  padding: 4px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--raised);
+  color: var(--ink2); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+.picker > summary::-webkit-details-marker { display: none; }
+.sw { display: inline-flex; border-radius: 3px; overflow: hidden; border: 1px solid rgba(127,127,127,.4); flex: none; }
+.sw i { width: 9px; height: 12px; display: block; }
+.picker .menu { position: absolute; right: 0; top: calc(100% + 6px); width: 310px; max-width: calc(100vw - 32px); z-index: 60;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: 0 12px 32px rgba(0,0,0,.45); padding: 6px; max-height: 75vh; overflow-y: auto; }
+.picker .menu .head { font-size: 10px; color: var(--muted); padding: 4px 8px; letter-spacing: 1px; }
+.picker .menu button { width: 100%; text-align: left; background: none; border: none; color: var(--ink);
+  font: inherit; font-size: 12px; padding: 7px 8px; border-radius: var(--radius); cursor: pointer;
+  display: flex; gap: 10px; align-items: flex-start; }
+.picker .menu button:hover { background: var(--hover); }
+.picker .menu button.on { background: var(--hover); box-shadow: inset 2px 0 0 var(--accent); }
+.picker .menu small { display: block; color: var(--muted); font-size: 11px; margin-top: 1px; }
+
+/* signals: one row per WTA alert; level colours are the indicator's own, so they read the same in every theme */
+.sigbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; font-size: 12px; color: var(--muted); }
+.sigbar select { font: inherit; font-size: 12px; background: var(--raised); color: var(--ink); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 3px 6px; }
+.siglist { max-height: 560px; overflow-y: auto; }
+.sig { border-bottom: 1px solid var(--grid); }
+.sig > summary { list-style: none; cursor: pointer; display: grid; align-items: center; gap: 4px 10px; padding: 6px 4px;
+  grid-template-columns: 92px 64px 54px minmax(110px, 1fr) auto minmax(150px, 1.2fr); font-size: 12px; }
+.sig > summary::-webkit-details-marker { display: none; }
+.sig > summary:hover { background: var(--hover); }
+.sig .when { font-family: var(--font-num); color: var(--ink2); }
+.sig .sym { font-weight: 700; color: var(--ink); }
+.sig .rd { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dir { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 3px; text-align: center; letter-spacing: .5px; }
+.dir.L { color: var(--pos); border: 1px solid var(--pos); } .dir.S { color: var(--neg); border: 1px solid var(--neg); }
+.lv { display: inline-block; font: 600 11px/1.5 var(--font-num); color: #fff; padding: 1px 6px; border-radius: 3px; white-space: nowrap; }
+.lv.sl { background: #c62828; } .lv.en { background: #1565c0; } .lv.t1 { background: #43a047; } .lv.t2 { background: #2e7d32; } .lv.t3 { background: #1b5e20; }
+.chips { display: flex; gap: 4px; flex-wrap: wrap; }
+.oc { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oc b { font-weight: 700; }
+.oc.traded b { color: var(--pos); } .oc.rejected b { color: var(--warning); } .oc.waiting b, .oc.dry_run b { color: var(--ink2); }
+.new { font-size: 9px; font-weight: 800; color: var(--on-accent); background: var(--accent); padding: 1px 4px; border-radius: 3px; margin-left: 4px; }
+.ladder { display: grid; grid-template-columns: minmax(220px, 340px) 1fr; gap: 6px 18px; padding: 6px 4px 12px; font-size: 12px; }
+.ladder .stack { display: flex; flex-direction: column; gap: 3px; }
+.ladder .stack .lv { display: block; font-size: 12px; padding: 4px 8px; }
+@media (max-width: 640px) { .sig > summary { grid-template-columns: 78px 1fr auto; } .sig .rd, .sig .chips { display: none; }
+  .sig .oc { grid-column: 1 / -1; } .ladder { grid-template-columns: 1fr; } }
+
+@media (max-width: 640px) { main, header { padding-left: 16px; padding-right: 16px; } .g2 { grid-template-columns: 1fr; }
+  .tabs { margin: 0 -16px -10px; padding: 0 16px; }
+  .kv { grid-template-columns: 1fr; gap: 0; } .kv dd { margin-bottom: 8px; }
+  .picker .menu { position: fixed; left: 16px; right: 16px; top: 64px; width: auto; max-width: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+    <h1>OANDA Bot Performance Dashboard</h1><span class="ro">read-only · no orders</span>
+  </div>
+  <div class="hdr-right">
+    <div class="meta" id="meta">loading…</div>
+    <details class="picker" id="picker"><summary title="Theme"><span class="sw" id="pickerSw"></span>Theme</summary>
+      <div class="menu" id="themeMenu"></div></details>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Bots"></nav>
+</header>
+<main>
+  <section id="overview" hidden>
+    <h2>All bots — comparison</h2>
+    <div class="card scroll"><table id="cmp"></table></div>
+    <p class="meta">Click a bot, or its tab, to open its own page.</p>
+  </section>
+  <div id="bot" hidden></div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num = (v, d = 2) => v == null ? '—' : Number(v).toFixed(d);
+// Every time on the page is New York time (the server's clock and the bots' logs), shown on a 12-hour
+// clock: 'HH:MM[:SS]' anywhere in a string -> 'h:MM[:SS] AM|PM'. Ids and sort keys keep the raw 24-hour text.
+const t12 = s => s == null ? s : String(s).replace(/\b([01]?\d|2[0-3]):([0-5]\d)(:[0-5]\d)?\b(?!\s*[AP]M)/g,
+  (m, h, mm, ss) => `${+h % 12 || 12}:${mm}${ss || ''} ${+h < 12 ? 'AM' : 'PM'}`);
+const usd = v => v == null ? '—' : (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const pct = v => v == null ? '—' : (v * 100).toFixed(0) + '%';
+const sgn = v => v == null ? '' : v > 0 ? 'pos' : v < 0 ? 'neg' : '';
+// live from OANDA (adapter.account()); '—' with the reason on hover when it couldn't be read
+const acctCell = (a, f, signed) => !a ? '<td class="n">—</td>'
+  : a.error ? `<td class="n" title="${esc(a.error)}">—</td>`
+  : `<td class="n ${signed ? sgn(a[f]) : ''}" title="OANDA …${esc(a.account)} · as of ${esc(t12(a.as_of))} ET">${usd(a[f])}</td>`;
+const STATUS = { running: ['--good', '●', 'Running'], stale: ['--warning', '▲', 'Stale heartbeat'],
+                 stopped: ['--critical', '■', 'Stopped'], unknown: ['--muted', '?', 'Unknown'] };
+const statusHtml = s => { const [c, , l] = STATUS[s] || STATUS.unknown;
+  return `<span class="status"><span class="dot" style="background:var(${c});color:var(${c})"></span>${l}</span>`; };
+
+// the open tab: 'overview' or a bot id — from the URL (#oanda-v2), else the last one used here
+let current = decodeURIComponent(location.hash.slice(1)) || null;
+if (!current) { try { current = localStorage.getItem('wta-dash-bot'); } catch (e) {} }
+function openTab(id) {
+  current = id;
+  try { localStorage.setItem('wta-dash-bot', id); } catch (e) {}
+  history.replaceState(null, '', '#' + encodeURIComponent(id));
+  window.scrollTo(0, 0);
+  load();
+}
+window.addEventListener('hashchange', () => { const id = decodeURIComponent(location.hash.slice(1)); if (id && id !== current) openTab(id); });
+let charts = [], lastBot = null;
+let sigSym = '', sigOut = '', seenAtLoad = {}, openSigs = new Set();
+
+const THEMES = [
+  { key: 'terminal', label: 'Dark Trader', dark: true, sw: ['#080b10', '#00e676'], blurb: 'PMD: black and graphite, neon signals, monospace.' },
+  { key: 'amber', label: 'Amber Terminal', dark: true, sw: ['#000000', '#ffa726'], blurb: 'Pure black with amber headers, classic market terminal.' },
+  { key: 'exchange', label: 'Exchange Dark', dark: true, sw: ['#0b0e11', '#f0b90b'], blurb: 'Crypto-exchange black with gold accent, mint/red P&L.' },
+  { key: 'charting', label: 'Chart Navy', dark: true, sw: ['#131722', '#2962ff'], blurb: 'Charting-platform navy, blue accent, teal/red candles.' },
+  { key: 'modern', label: 'Modern Tech', dark: true, sw: ['#111b24', '#22d3ee'], blurb: 'PMD: charcoal with teal and cyan, sleek.' },
+  { key: 'midnight', label: 'Midnight Pro', dark: true, sw: ['#07080a', '#60a5fa'], blurb: 'Near-black cards, blue accent, clean sans.' },
+  { key: 'professional', label: 'Professional', dark: false, sw: ['#12213a', '#c9a227'], blurb: 'PMD: navy, slate and gold on light.' },
+  { key: 'slate', label: 'Slate', dark: false, sw: ['#f1f5f9', '#2563eb'], blurb: 'PMD: crisp light grey with blue.' },
+];
+const swatch = t => `<i style="background:${t.sw[0]}"></i><i style="background:${t.sw[1]}"></i>`;
+function setTheme(key, save) {
+  const t = THEMES.find(x => x.key === key) || THEMES[0];
+  document.documentElement.dataset.theme = t.key;
+  if (save) { try { localStorage.setItem('wta-dash-theme', t.key); } catch (e) {} }
+  $('#pickerSw').innerHTML = swatch(t);
+  const group = dark => THEMES.filter(x => x.dark === dark).map(x =>
+    `<button data-theme="${x.key}" class="${x.key === t.key ? 'on' : ''}"><span class="sw">${swatch(x)}</span>
+     <span>${x.label}<small>${x.blurb}</small></span></button>`).join('');
+  $('#themeMenu').innerHTML = '<div class="head">DARK</div>' + group(true) + '<div class="head">LIGHT</div>' + group(false);
+  $('#themeMenu').querySelectorAll('button').forEach(b => b.onclick = () => { setTheme(b.dataset.theme, true); $('#picker').open = false; });
+  if (lastBot) render(lastBot);          // charts read the theme's colours when drawn
+}
+document.addEventListener('click', e => { if (!$('#picker').contains(e.target)) $('#picker').open = false; });
+setTheme(document.documentElement.dataset.theme, false);
+
+function chart(id, cfg) {
+  const el = document.getElementById(id); if (!el) return;
+  Chart.defaults.font.family = css('--font-num');
+  Chart.defaults.color = css('--ink2');
+  Object.assign(Chart.defaults.plugins.tooltip, { backgroundColor: css('--raised'), borderColor: css('--border'),
+    borderWidth: 1, titleColor: css('--ink'), bodyColor: css('--ink2'), padding: 8, cornerRadius: 2, displayColors: false });
+  const g = css('--grid'), m = css('--muted');
+  cfg.options = Object.assign({ responsive: true, maintainAspectRatio: false, animation: false,
+    plugins: { legend: { display: false }, tooltip: { intersect: false, mode: 'nearest' } },
+    scales: { x: { grid: { display: false }, ticks: { color: m }, border: { color: css('--axis') } },
+              y: { grid: { color: g }, ticks: { color: m }, border: { display: false } } } }, cfg.options || {});
+  charts.push(new Chart(el, cfg));
+}
+const box = (id, empty, msg) => empty ? `<div class="empty">${msg}</div>` : `<div class="chart"><canvas id="${id}"></canvas></div>`;
+
+async function load() {
+  try {
+    const all = await (await fetch('/api/bots')).json();
+    if (current !== 'overview' && !all.bots.some(b => b.id === current)) current = 'overview';
+    const dotFor = b => { const [c] = STATUS[b.error ? 'unknown' : b.health.status] || STATUS.unknown;
+      return `<span class="dot" style="background:var(${c})" title="${esc(b.error ? 'adapter error' : b.health.status)}"></span>`; };
+    $('#tabs').innerHTML = `<button class="${current === 'overview' ? 'on' : ''}" data-id="overview">Overview</button>`
+      + all.bots.map(b => `<button class="${b.id === current ? 'on' : ''}" data-id="${esc(b.id)}">${dotFor(b)}${esc(b.label)}</button>`).join('');
+    $('#tabs').querySelectorAll('button').forEach(b => b.onclick = () => openTab(b.dataset.id));
+    $('#overview').hidden = current !== 'overview';
+    $('#bot').hidden = current === 'overview';
+    document.title = current === 'overview' ? 'OANDA Bot Performance Dashboard'
+      : `${all.bots.find(b => b.id === current).label} · OANDA Bot Performance Dashboard`;
+    $('#cmp').innerHTML = `<tr><th>Bot</th><th>Description</th><th>Broker</th><th>Status</th><th class="n">Heartbeat age</th><th class="n">Open</th>
+      <th class="n">Closed</th><th class="n">Win rate</th><th class="n">Expectancy R</th><th class="n">Profit factor</th>
+      <th class="n">Account balance</th><th class="n">P&amp;L</th><th class="n">Unrealized P&amp;L</th>
+      <th class="n">Signals</th><th class="n">Rejections</th></tr>` + all.bots.map(b => b.error
+      ? `<tr class="link" data-id="${esc(b.id)}"><td>${esc(b.label)}</td><td class="desc">${esc(t12(b.description))}</td><td>${esc(b.broker)}</td><td colspan="12" class="err">adapter error: ${esc(b.error)}</td></tr>`
+      : `<tr class="link" data-id="${esc(b.id)}"><td>${esc(b.label)}</td><td class="desc">${esc(t12(b.description))}</td><td>${esc(b.broker)}</td><td>${statusHtml(b.health.status)}</td>
+      <td class="n">${b.health.heartbeat_age_min == null ? '—' : b.health.heartbeat_age_min + ' min'}</td>
+      <td class="n">${b.health.open_trades.length}</td><td class="n">${b.kpis.closed}</td><td class="n">${pct(b.kpis.win_rate)}</td>
+      <td class="n ${sgn(b.kpis.expectancy_r)}">${num(b.kpis.expectancy_r)}</td><td class="n">${num(b.kpis.profit_factor)}</td>
+      ${acctCell(b.account, 'balance', false)}<td class="n ${sgn(b.kpis.pnl_usd)}">${usd(b.kpis.pnl_usd)}</td>
+      ${acctCell(b.account, 'unrealized_pl', true)}<td class="n">${b.signals ?? '—'}</td><td class="n">${b.rejections}</td></tr>`).join('');
+    $('#cmp').querySelectorAll('tr.link').forEach(tr => tr.onclick = () => openTab(tr.dataset.id));
+    if (current !== 'overview') render(await (await fetch('/api/bot/' + encodeURIComponent(current))).json());
+    $('#meta').textContent = 'updated ' + t12(all.generated) + ' ET (New York) · refreshes every 30 s';
+  } catch (e) { $('#meta').innerHTML = `<span class="err">refresh failed: ${esc(e)}</span>`; }
+}
+
+function render(d) {
+  lastBot = d;
+  charts.forEach(c => c.destroy()); charts = [];
+  if (d.error) { $('#bot').innerHTML = `<h2>${esc(d.label)}</h2><div class="card err">${esc(d.error)}\n${esc(d.trace)}</div>`; return; }
+  const h = d.health, s = d.summary, k = s.kpis, a = d.account, noClosed = k.closed === 0;
+  const NC = 'No closed trades yet — this fills in as the bot completes trades.';
+  const ex = s.execution, rj = s.rejections, sg = s.signals, so = sg.outcomes;
+  const topRule = Object.entries(sg.blocking_rules).sort((a, b) => b[1] - a[1])[0];   // jsonify sorts keys
+  // NEW = later than the newest signal this browser had seen before this page load
+  const seenKey = 'wta-dash-seen-' + d.id;
+  if (!(d.id in seenAtLoad)) { try { seenAtLoad[d.id] = localStorage.getItem(seenKey) || ''; } catch (e) { seenAtLoad[d.id] = ''; } }
+  const since = seenAtLoad[d.id], stamp = x => x.date + ' ' + x.time;
+  const newCount = since ? sg.recent.filter(x => stamp(x) > since).length : 0;
+  if (sg.recent.length) { try { localStorage.setItem(seenKey, stamp(sg.recent[0])); } catch (e) {} }
+  $('#bot').innerHTML = `
+  ${d.description ? `<p class="bot-desc">${esc(t12(d.description))}</p>` : ''}
+  <h2>${esc(d.label)} — health</h2>
+  <div class="grid g2">
+    <div class="card"><dl class="kv">
+      <dt>Status</dt><dd>${statusHtml(h.status)}</dd>
+      <dt>Process</dt><dd>${h.process_running == null ? 'unknown (psutil missing)' : h.process_running ? 'running' : 'not running'}</dd>
+      <dt>Last heartbeat</dt><dd>${h.last_heartbeat ? `${t12(h.last_heartbeat)} (${h.heartbeat_age_min} min ago, every ${h.heartbeat_interval_min} min)` : 'none logged'}</dd>
+      <dt>Heartbeat says</dt><dd>${esc(t12(h.heartbeat_text.replace(/^💓 alive /, ''))) || '—'}</dd>
+      <dt>Last start</dt><dd>${t12(h.last_start) || '—'} · last log line ${t12(h.last_log_line) || '—'}</dd>
+      <dt>Mode</dt><dd>${esc(h.environment.toUpperCase())} · ${esc(h.timeframe) || '?'} bars · ${esc(h.session_mode)} · ${h.dry_run ? '<b>DRY RUN</b>' : 'live orders (practice)'}</dd>
+      <dt>Symbols</dt><dd>${esc(h.symbols.join(', ')) || '—'}</dd>
+    </dl></div>
+    <div class="card"><h3>Open trades (${h.open_trades.length})</h3>${h.open_trades.length ? `<div class="scroll"><table>
+      <tr><th>ID</th><th>Symbol</th><th>Dir</th><th class="n">Units</th><th class="n">Entry</th><th class="n">Stop</th><th class="n">Risk</th><th>Grade</th><th>Trail</th><th>Opened</th></tr>
+      ${h.open_trades.map(t => `<tr><td>${esc(t.trade_id)}</td><td>${esc(t.symbol)}</td><td>${esc(t.direction)}</td><td class="n">${t.units}</td>
+      <td class="n">${t.entry ?? '—'}</td><td class="n">${t.stop_loss ?? 'none'}</td><td class="n">${usd(t.risk_usd)}</td><td>${esc(t.grade)}</td>
+      <td>${t.trailing_armed ? 'armed' : '—'}</td><td>${esc(t12(t.opened_at))}</td></tr>`).join('')}</table></div>` : '<div class="empty">No open trades</div>'}
+      <h3 style="margin-top:14px">Last error</h3><div style="font-size:12px;overflow-wrap:anywhere">${h.last_error ? `${t12(h.last_error_time)} — ${esc(t12(h.last_error))}` : 'none'}</div>
+      ${h.warnings.length ? `<h3 style="margin-top:14px">Warnings since last start</h3><ul class="warn">${h.warnings.map(w => `<li>${esc(t12(w))}</li>`).join('')}</ul>` : ''}
+    </div>
+  </div>
+
+  <h2>Open trade chart</h2>
+  <div id="tcSlot"></div>
+
+  <h2>Signals / alerts (${sg.total})</h2>
+  <div class="grid tiles">
+    ${[['Signals', sg.total, `new WTA boxes seen · ${newCount} new since your last look`],
+       ['Taken', so.traded || 0, `${pct(sg.take_rate)} take rate${so.dry_run ? ` · ${so.dry_run} dry-run` : ''}`],
+       ['Blocked', so.rejected || 0, topRule ? `most often ${esc(topRule[0])} (${topRule[1]})` : 'by an entry rule'],
+       ['Waiting', so.waiting || 0, 'no entry decision logged yet']]
+      .map(([a, b, c]) => `<div class="card tile"><div class="k">${a}</div><div class="v">${b}</div><div class="s">${c}</div></div>`).join('')}
+  </div>
+  <div class="card" style="margin-top:10px">${sg.total ? `
+    <div class="sigbar">Symbol <select id="sigSym"><option value="">all</option>${sg.by_symbol.map(x =>
+      `<option ${x.symbol === sigSym ? 'selected' : ''}>${esc(x.symbol)}</option>`).join('')}</select>
+      Outcome <select id="sigOut">${[['', 'all'], ['traded', 'taken'], ['rejected', 'blocked'], ['waiting', 'waiting'], ['dry_run', 'dry run']]
+      .map(([v, l]) => `<option value="${v}" ${v === sigOut ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <span id="sigCount"></span><span style="margin-left:auto">click a signal for its full box</span></div>
+    <div class="siglist" id="sigList"></div>` : '<div class="empty">No signals logged yet — each new WTA box the bot sees appears here.</div>'}</div>
+
+  <h2>Performance</h2>
+  <div class="grid tiles">
+    ${[['Closed trades', k.closed, `${k.open} open · ${k.dry_run} dry-run`],
+       ['Win rate', pct(k.win_rate), `${k.wins} W / ${k.losses} L`],
+       ['Expectancy', k.expectancy_r == null ? '—' : num(k.expectancy_r) + ' R', k.expectancy_usd == null ? '' : usd(k.expectancy_usd) + ' / trade'],
+       ['Account balance', a && !a.error ? usd(a.balance) : '—',
+        !a ? 'not available for this broker' : a.error ? esc(a.error)
+          : `OANDA …${esc(a.account)} · NAV ${usd(a.nav)} · ${esc(t12(a.as_of.slice(11)))}`],
+       ['Net P&L', usd(k.pnl_usd), 'closed, non-dry-run'],
+       ['Unrealized P&L', a && !a.error ? `<span class="${sgn(a.unrealized_pl)}">${usd(a.unrealized_pl)}</span>` : '—',
+        !a ? 'not available for this broker' : a.error ? esc(a.error)
+          : `${a.open_trade_count ?? 0} open trade${a.open_trade_count == 1 ? '' : 's'} · live from OANDA`],
+       ['Profit factor', num(k.profit_factor), `avg win ${num(k.avg_win_r)} R · avg loss ${num(k.avg_loss_r)} R`],
+       ['Avg MFE', k.avg_mfe_r == null ? '—' : num(k.avg_mfe_r) + ' R', 'peak favourable excursion']]
+      .map(([a, b, c]) => `<div class="card tile"><div class="k">${a}</div><div class="v">${b}</div><div class="s">${c}</div></div>`).join('')}
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>Daily P&amp;L (by day opened)</h3>${box('cDaily', noClosed, NC)}</div>
+    <div class="card"><h3>Cumulative P&amp;L</h3>${box('cCum', noClosed, NC)}</div>
+    <div class="card"><h3>Expectancy by R-59 grade</h3>${noClosed ? `<div class="empty">${NC}</div>` : `<table>
+      <tr><th>Grade</th><th class="n">Trades</th><th class="n">Win rate</th><th class="n">Expectancy R</th><th class="n">P&amp;L</th></tr>
+      ${s.by_grade.map(g => `<tr><td>${esc(g.grade)}</td><td class="n">${g.trades}</td><td class="n">${pct(g.win_rate)}</td>
+      <td class="n ${sgn(g.expectancy_r)}">${num(g.expectancy_r)}</td><td class="n ${sgn(g.pnl_usd)}">${usd(g.pnl_usd)}</td></tr>`).join('')}</table>`}</div>
+    <div class="card"><h3>Exit-reason mix</h3>${noClosed ? `<div class="empty">${NC}</div>` : `<table>
+      <tr><th>Exit</th><th class="n">Count</th><th class="n">Avg R</th><th class="n">P&amp;L</th></tr>
+      ${s.exit_mix.map(e => `<tr><td>${esc(e.exit_reason)}</td><td class="n">${e.count}</td><td class="n ${sgn(e.avg_r)}">${num(e.avg_r)}</td>
+      <td class="n ${sgn(e.pnl_usd)}">${usd(e.pnl_usd)}</td></tr>`).join('')}</table>`}</div>
+    <div class="card"><h3>MFE vs realised R — trail calibration${s.mfe_vs_r.avg_give_back_r == null ? '' : ` · avg give-back ${num(s.mfe_vs_r.avg_give_back_r)} R`}</h3>
+      ${box('cMfe', !s.mfe_vs_r.points.length, NC)}</div>
+  </div>
+
+  <h2>Rule rejections (${rj.total})</h2>
+  <div class="grid g2">
+    <div class="card"><h3>By rule — log skips + R27/R62 NOTE rows</h3>${box('cRej', !rj.total, 'No rejections logged yet')}</div>
+    <div class="card"><h3>Most recent</h3>${rj.total ? `<div class="scroll" style="max-height:240px;overflow-y:auto"><table>
+      <tr><th>When</th><th>Symbol</th><th>Rule</th><th>Reason</th></tr>
+      ${rj.recent.map(r => `<tr><td>${esc(r.date.slice(5))} ${esc(t12(r.time))}</td><td>${esc(r.symbol)}</td><td>${esc(r.rule)}</td>
+      <td style="white-space:normal">${esc(t12(r.reason))}</td></tr>`).join('')}</table></div>` : '<div class="empty">No rejections logged yet</div>'}</div>
+  </div>
+
+  <h2>Execution quality (${ex.orders} order${ex.orders === 1 ? '' : 's'} sent)</h2>
+  <div class="grid tiles">
+    ${[['Avg slippage', ex.avg_slippage_pips == null ? '—' : num(ex.avg_slippage_pips, 1) + ' p', 'fill vs sizing quote'],
+       ['Max slippage', ex.max_slippage_pips == null ? '—' : num(ex.max_slippage_pips, 1) + ' p', ''],
+       ['Entry location x', num(ex.avg_x, 3), `median ${num(ex.median_x, 3)}`],
+       ['Avg spread', ex.avg_spread_pips == null ? '—' : num(ex.avg_spread_pips, 1) + ' p', 'at entry'],
+       ['Avg R/R at submit', num(ex.avg_rr), 'R-10 floor 1.8']]
+      .map(([a, b, c]) => `<div class="card tile"><div class="k">${a}</div><div class="v">${b}</div><div class="s">${c}</div></div>`).join('')}
+  </div>
+
+  <h2>Trades (${d.trades.length})</h2>
+  <div class="card scroll">${d.trades.length ? `<table>
+    <tr><th>Date</th><th>Open ET</th><th>Close ET</th><th>Symbol</th><th>Dir</th><th>Grade</th><th>Status</th><th class="n">Fill</th>
+    <th class="n">x</th><th class="n">R/R</th><th class="n">Slip p</th><th class="n">Spread p</th><th class="n">Risk</th>
+    <th>Exit</th><th class="n">P&amp;L</th><th class="n">R</th><th class="n">MFE R</th><th>Trail</th><th>Tag</th></tr>
+    ${d.trades.map(t => `<tr><td>${esc(t.date)}</td><td>${esc(t12(t.open_time_et))}</td><td>${esc(t12(t.close_time_et))}</td><td>${esc(t.symbol)}</td>
+    <td>${esc(t.direction)}</td><td>${esc(t.grade)}</td><td>${esc(t.status.replace('_', ' '))}</td><td class="n">${t.fill ?? '—'}</td>
+    <td class="n">${num(t.x, 3)}</td><td class="n">${num(t.rr)}</td><td class="n">${num(t.slippage_pips, 1)}</td><td class="n">${num(t.spread_pips, 1)}</td>
+    <td class="n">${usd(t.risk_usd)}</td><td>${esc(t.exit_reason)}</td><td class="n ${sgn(t.pnl_usd)}">${usd(t.pnl_usd)}</td>
+    <td class="n ${sgn(t.pnl_r)}">${num(t.pnl_r)}</td><td class="n">${num(t.mfe_r)}</td><td>${t.trail_armed == null ? '' : t.trail_armed ? 'yes' : 'no'}</td>
+    <td>${esc(t.rule_tag)}</td></tr>`).join('')}</table>` : '<div class="empty">No trades logged yet — the bot has not entered a trade.</div>'}</div>`;
+
+  mountTradeChart(d);
+  if (sg.total) {
+    $('#sigSym').onchange = e => { sigSym = e.target.value; renderSignals(sg, since); };
+    $('#sigOut').onchange = e => { sigOut = e.target.value; renderSignals(sg, since); };
+    renderSignals(sg, since);
+  }
+  if (!noClosed) {
+    chart('cDaily', { type: 'bar', data: { labels: s.daily.map(x => x.date),
+      datasets: [{ data: s.daily.map(x => x.pnl_usd), backgroundColor: s.daily.map(x => x.pnl_usd < 0 ? css('--neg') : css('--pos')),
+                   borderRadius: 2, maxBarThickness: 28 }] },
+      options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${usd(c.raw)} · ${s.daily[c.dataIndex].trades} trades` } } } } });
+    chart('cCum', { type: 'line', data: { labels: s.daily.map(x => x.date),
+      datasets: [{ data: s.daily.map(x => x.cumulative_usd), borderColor: css('--accent'), borderWidth: 2, pointRadius: 4, fill: 'origin',
+                   backgroundColor: css('--area'), pointBackgroundColor: css('--accent'), pointBorderColor: css('--surface'), pointBorderWidth: 2, tension: 0 }] },
+      options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => usd(c.raw) } } } } });
+  }
+  if (s.mfe_vs_r.points.length) {
+    const p = s.mfe_vs_r.points, hi = Math.max(1, ...p.map(q => Math.max(q.mfe_r, q.pnl_r)));
+    chart('cMfe', { type: 'scatter', data: { datasets: [
+      { data: p.map(q => ({ x: q.mfe_r, y: q.pnl_r, q })), backgroundColor: css('--accent'), pointRadius: 5, pointHoverRadius: 7 },
+      { type: 'line', data: [{ x: 0, y: 0 }, { x: hi, y: hi }], borderColor: css('--axis'), borderDash: [4, 4], borderWidth: 1, pointRadius: 0 }] },
+      options: { plugins: { legend: { display: false }, tooltip: { filter: c => c.datasetIndex === 0, callbacks: {
+        label: c => `${c.raw.q.symbol} #${c.raw.q.trade_id}: MFE ${num(c.raw.x)} R → kept ${num(c.raw.y)} R (${c.raw.q.exit_reason})` } } },
+        scales: { x: { type: 'linear', title: { display: true, text: 'MFE (R)', color: css('--muted') }, grid: { color: css('--grid') }, ticks: { color: css('--muted') } },
+                  y: { title: { display: true, text: 'Realised (R)', color: css('--muted') }, grid: { color: css('--grid') }, ticks: { color: css('--muted') } } } } });
+  }
+  if (rj.total) {
+    chart('cRej', { type: 'bar', data: { labels: rj.by_rule.map(r => r.rule),
+      datasets: [{ data: rj.by_rule.map(r => r.count), backgroundColor: css('--accent'), borderRadius: 2, maxBarThickness: 22 }] },
+      options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: {
+        label: c => `${c.raw} — ` + Object.entries(rj.by_rule[c.dataIndex].symbols).map(([k, v]) => `${k} ${v}`).join(', ') } } },
+        scales: { x: { grid: { color: css('--grid') }, ticks: { color: css('--muted'), precision: 0 } },
+                  y: { grid: { display: false }, ticks: { color: css('--ink2') } } } } });
+  }
+}
+const OUTCOME = { traded: 'Taken', dry_run: 'Dry run', rejected: 'Blocked', waiting: 'Waiting' };
+// ---- open-trade candlestick chart (TradingView Lightweight Charts). Candle times are New York
+// wall-clock, fed in as if UTC so the chart's UTC axis reads New York time.
+const tc = { card: null, chart: null, series: null, lines: [], bot: null, trade: null };
+const tsec = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10), +s.slice(11, 13), +s.slice(14, 16), +(s.slice(17, 19) || 0)) / 1000;
+const hm12 = sec => { const d = new Date(sec * 1000), h = d.getUTCHours();
+  return `${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
+const md = sec => { const d = new Date(sec * 1000); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
+function tcDestroy() { if (tc.ro) tc.ro.disconnect(); if (tc.chart) tc.chart.remove(); tc.chart = tc.series = tc.ro = null; tc.lines = []; }
+function mountTradeChart(d) {
+  const slot = $('#tcSlot'); if (!slot) return;
+  if (!tc.card) {
+    tc.card = document.createElement('div'); tc.card.className = 'card';
+    tc.card.innerHTML = '<div class="tcbar"><select class="tcsel"></select><span class="tcinfo"></span></div><div class="tcbox"></div>';
+    tc.card.querySelector('.tcsel').onchange = e => { tc.trade = e.target.value; loadTradeChart(true); };
+  }
+  slot.replaceWith(tc.card);
+  const open = d.health.open_trades || [], sel = tc.card.querySelector('.tcsel');
+  let fresh = false;
+  if (tc.bot !== d.id) { tc.bot = d.id; tc.trade = null; fresh = true; }
+  if (!open.length) {
+    tcDestroy(); sel.hidden = true; tc.card.querySelector('.tcinfo').textContent = '';
+    tc.card.querySelector('.tcbox').innerHTML = '<div class="empty">No open trades — a chart appears here when the bot opens one.</div>';
+    return;
+  }
+  if (!open.some(t => String(t.trade_id) === tc.trade)) { tc.trade = String(open[0].trade_id); fresh = true; }
+  sel.innerHTML = open.map(t => `<option value="${esc(t.trade_id)}">${esc(t.symbol)} · ${esc(t.direction)} · #${esc(t.trade_id)}</option>`).join('');
+  sel.value = tc.trade; sel.hidden = open.length < 2;
+  loadTradeChart(fresh || !tc.chart);
+}
+async function loadTradeChart(fit) {
+  const bot = tc.bot, tid = tc.trade, box = tc.card.querySelector('.tcbox'), info = tc.card.querySelector('.tcinfo');
+  let r;
+  try { r = await (await fetch(`/api/bot/${encodeURIComponent(bot)}/chart/${encodeURIComponent(tid)}`)).json(); }
+  catch (e) { r = { error: 'dashboard unreachable' }; }
+  if (bot !== tc.bot || tid !== tc.trade) return;               // the user moved on while it loaded
+  if (!r.error && !window.LightweightCharts) r = { error: 'chart library did not load (cdn.jsdelivr.net)' };
+  if (r.error || !r.candles.length) {
+    tcDestroy(); info.textContent = '';
+    box.innerHTML = `<div class="empty">Chart unavailable: ${esc(r.error || 'no candles')}</div>`; return;
+  }
+  if (!tc.chart || fit) {
+    tcDestroy(); box.innerHTML = '';
+    // sized by hand, not autoSize: the card is detached for a moment on every 30 s refresh, and a
+    // 0-width resize there would throw away the zoom
+    tc.chart = LightweightCharts.createChart(box, { width: box.clientWidth || 800, height: box.clientHeight || 380,
+      localization: { timeFormatter: t => `${md(t)} ${hm12(t)}` },
+      timeScale: { timeVisible: true, secondsVisible: false, rightOffset: 4,
+                   tickMarkFormatter: (t, type) => type >= 3 ? hm12(t) : md(t) } });
+    tc.series = tc.chart.addCandlestickSeries();
+    tc.ro = new ResizeObserver(() => { if (box.clientWidth > 0 && tc.chart) tc.chart.applyOptions({ width: box.clientWidth }); });
+    tc.ro.observe(box);
+  }
+  const up = css('--pos'), dn = css('--neg');
+  tc.chart.applyOptions({ layout: { background: { type: 'solid', color: 'transparent' }, textColor: css('--muted'), fontFamily: css('--font-num') },
+    grid: { vertLines: { color: css('--grid') }, horzLines: { color: css('--grid') } },
+    rightPriceScale: { borderColor: css('--axis') }, timeScale: { borderColor: css('--axis') },
+    crosshair: { mode: 0 } });
+  const dp = Math.max(...r.candles.map(c => (String(c.c).split('.')[1] || '').length), 2);
+  tc.series.applyOptions({ upColor: up, downColor: dn, borderUpColor: up, borderDownColor: dn, wickUpColor: up, wickDownColor: dn,
+    priceLineColor: css('--muted'), priceLineStyle: 1,
+    priceFormat: { type: 'price', precision: dp, minMove: 1 / 10 ** dp } });
+  const bars = r.candles.map(c => ({ time: tsec(c.t), open: c.o, high: c.h, low: c.l, close: c.c }));
+  tc.series.setData(bars);
+  tc.lines.forEach(l => tc.series.removePriceLine(l)); tc.lines = [];
+  const L = r.levels, line = (price, color, title, style) => price != null &&
+    tc.lines.push(tc.series.createPriceLine({ price, color, title, lineWidth: 1, lineStyle: style, axisLabelVisible: true }));
+  line(L.entry, css('--ink'), `Entry #${r.trade_id}`, 0);
+  const lv = r.live && !r.live.error ? r.live : null;      // what OANDA holds on the trade now
+  line(L.stop_loss, dn, 'Stop', 2);
+  ['tp1', 'tp2', 'tp3'].forEach(k => line(L[k], up, k.toUpperCase(), 2));
+  if (lv && lv.take_profit != null && !['tp1', 'tp2', 'tp3'].some(k => L[k] != null && Math.abs(L[k] - lv.take_profit) < 1e-9))
+    line(lv.take_profit, up, 'TP (OANDA)', 2);
+  if (lv && lv.trailing_stop != null) line(lv.trailing_stop, css('--warning'), 'Trail', 0);
+  const snap = t => { let x = bars[0].time; for (const b of bars) { if (b.time > t) break; x = b.time; } return x; };
+  const long = r.direction === 'LONG', marks = [];
+  r.signals.forEach(s => marks.push({ time: snap(tsec(s.t)), position: s.direction === 'LONG' ? 'belowBar' : 'aboveBar',
+    color: css('--muted'), shape: 'circle', size: 0.6, text: s.direction === 'LONG' ? 'L' : 'S' }));
+  if (r.opened_at) marks.push({ time: snap(tsec(r.opened_at)), position: long ? 'belowBar' : 'aboveBar',
+    color: long ? up : dn, shape: long ? 'arrowUp' : 'arrowDown', text: `${r.direction} @ ${L.entry}` });
+  tc.series.setMarkers(marks.sort((a, b) => a.time - b.time));
+  if (fit) {
+    const i = r.opened_at ? bars.findIndex(b => b.time >= tsec(r.opened_at)) : -1;
+    const range = { from: Math.max(0, (i < 0 ? bars.length - 80 : i) - 30), to: bars.length + 4 };
+    requestAnimationFrame(() => tc.chart && tc.chart.timeScale().setVisibleLogicalRange(range));
+  }
+  const last = r.candles[r.candles.length - 1].c, pip = r.instrument.endsWith('JPY') ? 0.01 : 0.0001;
+  const pips = L.entry == null ? null : (long ? last - L.entry : L.entry - last) / pip;
+  info.innerHTML = `<b>${esc(r.symbol)}</b> · ${esc(r.granularity)} candles · <b class="${pips == null ? '' : pips < 0 ? 'neg' : 'pos'}">${esc(r.direction)} ${pips == null ? '' : (pips >= 0 ? '+' : '−') + Math.abs(pips).toFixed(1) + ' pips'}</b>
+    ${lv && lv.unrealized_pl != null ? `<b class="${lv.unrealized_pl < 0 ? 'neg' : 'pos'}">${usd(lv.unrealized_pl)}</b>` : ''}
+    · ${r.units} units @ ${L.entry} · opened ${esc(t12(r.opened_at))} · last ${last}
+    · ${lv ? (lv.trailing_stop != null ? `<b style="color:var(--warning)">trail ${lv.trailing_stop}</b> (${(lv.trail_distance / pip).toFixed(1)} pips behind)`
+                                       : 'no trailing stop') + (lv.stop_loss == null ? ' · no hard stop' : '')
+           : `stops from the bot's entry snapshot (${esc(r.live ? r.live.error : 'not read')})`}
+    · OANDA mid, as of ${esc(t12(r.as_of.slice(11)))} ET`;
+}
+
+function renderSignals(sg, since) {
+  const rows = sg.recent.filter(x => (!sigSym || x.symbol === sigSym) && (!sigOut || x.outcome === sigOut));
+  $('#sigCount').textContent = `${rows.length} shown` + (sg.total > sg.recent.length ? ` · newest ${sg.recent.length} of ${sg.total}` : '');
+  const id = x => x.date + ' ' + x.time + ' ' + x.symbol;
+  $('#sigList').innerHTML = rows.length ? rows.map(x => {
+    // print every level at the precision the bot logged (157.890 stays 3 dp, 1.11255 stays 5)
+    const dp = Math.max(...['stop', 'entry', 'tp1', 'tp2', 'tp3'].map(k => x[k] == null ? 0 : ((String(x[k]).split('.')[1] || '').length)), 2);
+    const p = v => v == null ? '—' : Number(v).toFixed(dp);
+    const $u = v => v == null ? '' : ` (${usd(v)})`;
+    const lv = { sl: ['Stop Loss', x.stop, x.stop_usd], en: ['Entry', x.entry, null], t1: ['Take Profit 1', x.tp1, x.tp1_usd],
+                 t2: ['Take Profit 2', x.tp2, x.tp2_usd], t3: ['Take Profit 3', x.tp3, x.tp3_usd] };
+    // top-to-bottom by price, as the chart draws the box
+    const order = x.direction === 'LONG' ? ['t3', 't2', 't1', 'en', 'sl'] : ['sl', 'en', 't1', 't2', 't3'];
+    const oc = x.outcome === 'traded' ? `<b>${OUTCOME.traded}</b> · trade ${esc(x.trade_id)}`
+             : x.outcome === 'rejected' ? `<b>${OUTCOME.rejected}</b> · ${esc(x.rule)} ${esc(t12(x.reason))}`
+             : `<b>${OUTCOME[x.outcome] || esc(x.outcome)}</b>`;
+    const isNew = since && (x.date + ' ' + x.time) > since;
+    return `<details class="sig" data-id="${esc(id(x))}" ${openSigs.has(id(x)) ? 'open' : ''}><summary>
+      <span class="when">${esc(x.date.slice(5))} ${esc(t12(x.time.slice(0, 5)))}</span>
+      <span class="sym">${esc(x.symbol)}${isNew ? '<span class="new">NEW</span>' : ''}</span>
+      <span class="dir ${x.direction[0]}">${esc(x.direction)}</span>
+      <span class="rd" title="${esc(x.reading)}">${esc(x.reading) || '—'}</span>
+      <span class="chips">${[['sl', 'SL', x.stop], ['en', 'E', x.entry], ['t2', 'TP2', x.tp2]].filter(c => c[2] != null).map(c => `<span class="lv ${c[0]}">${c[1]} ${p(c[2])}</span>`).join('')}</span>
+      <span class="oc ${x.outcome}" title="${esc(t12(x.reason))}">${oc}</span></summary>
+      <div class="ladder"><div class="stack">${order.filter(k => lv[k][1] != null).map(k => `<span class="lv ${k}">${lv[k][0]}: ${p(lv[k][1])}${$u(lv[k][2])}</span>`).join('')}</div>
+        <dl class="kv">
+          <dt>Current reading</dt><dd>${esc(x.reading) || '—'}</dd>
+          <dt>Arrow bar</dt><dd>${esc(t12(x.bar_time))}${x.timeframe ? ` · ${esc(x.timeframe)} chart` : ''}</dd>
+          <dt>Bot saw it</dt><dd>${esc(x.date)} ${esc(t12(x.time))}</dd>
+          <dt>Outcome</dt><dd>${OUTCOME[x.outcome] || esc(x.outcome)}${x.trade_id ? ` · trade ${esc(x.trade_id)}` : ''}</dd>
+          ${x.rule ? `<dt>${x.outcome === 'traded' ? 'Blocked before entry by' : 'Last blocked by'}</dt><dd>${esc(x.rule)} — ${esc(t12(x.reason))}</dd>` : ''}
+          <dt>Skip checks</dt><dd>${x.skips}${x.outcome === 'rejected' && x.rule !== 'R-15' ? ' · re-checked each bar while it is the current box, so it can still be taken' : ''}</dd>
+        </dl></div></details>`;
+  }).join('') : '<div class="empty">No signals match the filter</div>';
+  $('#sigList').querySelectorAll('details').forEach(el => el.ontoggle = () =>
+    el.open ? openSigs.add(el.dataset.id) : openSigs.delete(el.dataset.id));
+}
+load(); setInterval(load, 30000);
+</script>
+</body>
+</html>
